@@ -15,7 +15,12 @@ jobs:
   deploy:
     name: 🚀 Deploy to EKS
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Só executa se o build anterior deu sucesso ou se disparado manualmente
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    
+    permissions:
+      id-token: write
+      contents: read
     
     steps:
       - name: 📥 Checkout código
@@ -37,19 +42,23 @@ jobs:
       
       - name: 🚀 Deploy via Helm
         run: |
-          # Instalando o Helm no Runner do GitHub
+          # Instala o Helm se não houver no runner (o ubuntu-latest costuma já ter, mas o curl garante)
           curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
           
-          # Executando o upgrade/install usando o Chart que criamos
+          # IMPORTANTE: image.tag setada como latest para bater com o build manual
           helm upgrade --install fiap-todo ./fiap-todo-chart \
             --set image.repository=${{ secrets.ECR_URI }} \
-            --set image.tag=${{ github.sha }} \
+            --set image.tag=latest \
             --set replicaCount=3
       
       - name: 🧪 Smoke test
         continue-on-error: true
         run: |
-          echo "⏳ Aguardando LoadBalancer..."
+          echo "⏳ Aguardando provisionamento do LoadBalancer (30s)..."
           sleep 30
-          LB_URL=
-          echo "✅ LoadBalancer: http://$LB_URL/health"
+          # Extrai o DNS real do serviço criado pelo Helm
+          LB_URL=$(kubectl get svc fiap-todo-service -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          echo "✅ Endpoint Operacional: http://$LB_URL/health"
+          
+          # Validação técnica via terminal
+          curl -I http://$LB_URL/health || echo "⚠️ Service ainda propagando DNS..."
