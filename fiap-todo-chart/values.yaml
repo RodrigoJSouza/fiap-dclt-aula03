@@ -1,0 +1,20 @@
+﻿replicaCount: 3
+
+image:
+  repository: 339713078225.dkr.ecr.us-east-1.amazonaws.com/fiap-todo-api
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 3000
+
+# Chave necessária para o template padrão de deployment
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
