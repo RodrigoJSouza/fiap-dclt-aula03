@@ -72,3 +72,5 @@ jobs:
           echo "- \`latest\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`v1.${{ github.run_number }}\`" >> $GITHUB_STEP_SUMMARY
+
+# Trigger manual: 04/05/2026 17:40:00
